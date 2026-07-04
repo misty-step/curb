@@ -23,6 +23,31 @@ Olympus runtime/lane state
   -> request lane stop / run kill request / Olympus audit event
 ```
 
+## Publish Contract
+
+The canonical embedder contract is the crates.io package:
+
+```toml
+[dependencies]
+curb-core = "=0.1.0"
+```
+
+Crates.io is the right default because the `curb-core` crate name was available
+when checked (`https://crates.io/api/v1/crates/curb-core` returned 404 on
+2026-07-04), Cargo can resolve it without trusting this workspace path, and
+downstream embedders get normal semver lockfile behavior. Each crates.io release
+must also have a matching git tag, `curb-core-vX.Y.Z`, so BYOK/self-hosted
+consumers can pin source by tag when they deliberately avoid the public
+registry:
+
+```toml
+[dependencies]
+curb-core = { git = "https://github.com/misty-step/curb.git", tag = "curb-core-v0.1.0" }
+```
+
+The tag is a fallback mirror of the package, not the primary compatibility
+contract.
+
 ## Field Mapping
 
 Recommended `PolicySession` values for an Olympus run:
@@ -48,6 +73,31 @@ as run id, workflow, trace id, idempotency key, sprite name, and current run
 generation. Curb stores the token across the grace lifecycle but never inspects
 it.
 
+## Embedder Certification
+
+`curb-core` exports deterministic certification fixtures in
+`curb_core::governor::certification`. An embedder should add a cargo test that:
+
+1. Defines its real opaque stop token type and implements
+   `curb_core::usagewatch::StopToken`.
+2. Implements `curb_core::usagewatch::Enforcer` with the same notify/stop path
+   the runtime will use.
+3. Builds `CertificationFixture::olympus_like(state_dir, Box::new(token))`.
+4. Runs `scan_started` and asserts no stop occurred before grace.
+5. Runs `scan_after_grace` and asserts the enforcer received the original token
+   and emitted the embedder stop action.
+
+The committed non-workspace example is
+`examples/olympus-governor-certification`:
+
+```sh
+cargo test --manifest-path examples/olympus-governor-certification/Cargo.toml
+```
+
+The example uses a path dependency plus `version = "=0.1.0"` while this PR is
+unpublished. After release, replace the path dependency with the crates.io pin
+above and run the same command from the embedder repository.
+
 ## Enforcement
 
 `Enforcer::notify` should write to Olympus-visible operator surfaces: run logs,
@@ -67,3 +117,11 @@ termination is a later adapter, not the first integration point.
   add a small CLI/FFI bridge after the Rust API stabilizes.
 - No local PID assumptions. The synthetic reference test proves the governor can
   stop an Olympus-like run with `pid: None`.
+
+## Changelog Discipline
+
+Any change to `GovernorEngine`, `PolicySession`, `AgentTarget`, `StopToken`,
+`Enforcer`, `StopResolution`, or the certification fixture version is a policy
+surface change. It must update `CHANGELOG.md` before release, call out migration
+impact for embedders, and either preserve the current certification example or
+bump `CERTIFICATION_VERSION` with the replacement oracle.

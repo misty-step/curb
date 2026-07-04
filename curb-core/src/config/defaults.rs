@@ -92,5 +92,17 @@ pub(super) fn default_process_agents() -> Vec<Agent> {
             },
             policy: None,
         },
+        Agent {
+            id: "opencode-cli".to_string(),
+            label: "OpenCode CLI".to_string(),
+            family: "opencode".to_string(),
+            kind: AgentKind::Process,
+            matcher: Match {
+                process_names: vec!["opencode".to_string()],
+                command_regex: vec!["(^|/|\\\\)opencode(\\.cmd|\\.exe)?(\\s|$)".to_string()],
+                ..Match::default()
+            },
+            policy: None,
+        },
     ]
 }

@@ -17,7 +17,7 @@ fn init_creates_default_user_config_without_synthetic_demo_agent() {
 
     let cfg = curb_core::config::Config::load(&config).expect("config");
     assert_eq!(cfg.mode, curb_core::config::Mode::Visibility);
-    assert_eq!(cfg.agents.len(), 4);
+    assert_eq!(cfg.agents.len(), 5);
     assert!(cfg.agents.iter().all(|agent| agent.termination_allowed()));
     assert_eq!(
         cfg.ledger.path,
@@ -162,7 +162,7 @@ fn validate_config_matches_go_oracle_shape() {
         .assert()
         .success()
         .stdout(predicate::str::contains(
-            "ok config=configs/curb.example.yaml mode=visibility agents=6 ledger=.curb/runs.ndjson",
+            "ok config=configs/curb.example.yaml mode=visibility agents=7 ledger=.curb/runs.ndjson",
         ));
 }
 

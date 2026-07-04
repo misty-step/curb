@@ -25,6 +25,7 @@ export const demoConfig: ConfigView = {
   agents: [
     { id: "codex-cli", label: "Codex CLI", family: "codex", kind: "process", terminates: true, description: "Codex CLI worker" },
     { id: "claude-code", label: "Claude Code", family: "claude", kind: "process", terminates: true, description: "Claude Code worker" },
+    { id: "opencode-cli", label: "OpenCode CLI", family: "opencode", kind: "process", terminates: true, description: "OpenCode CLI worker" },
     { id: "codex-desktop", label: "Codex Desktop", family: "codex", kind: "app", terminates: false, description: "watch-only desktop app" },
   ],
 };
@@ -49,6 +50,7 @@ export const demoSnapshot: Snapshot = {
     sources: [
       { provider: "codex", files: 12, events: 340 },
       { provider: "claude", files: 8, events: 210 },
+      { provider: "opencode", files: 1, events: 85 },
     ],
     recovery: [],
     changes: {

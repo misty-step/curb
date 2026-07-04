@@ -134,7 +134,37 @@ fn pi_sessions_extract_token_counts_without_content() {
 }
 
 #[test]
-fn reader_scans_codex_claude_and_pi_roots_under_home() {
+fn opencode_database_extracts_token_counts_without_content() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("opencode.db");
+    write_opencode_fixture(&path).unwrap();
+
+    let (events, report) = opencode_database_since(&path, None).unwrap();
+
+    assert_eq!(report.provider, "opencode");
+    assert_eq!(report.files, 1);
+    assert_eq!(report.events, 2);
+    assert_eq!(events.len(), 2);
+    assert!(matches!(events[0].kind, EventKind::UserInput));
+    let event = &events[1];
+    assert_eq!(event.provider, "opencode");
+    assert_eq!(event.source, "opencode.sqlite");
+    assert_eq!(event.session_id.as_deref(), Some("ses_opencode"));
+    assert_eq!(event.turn_id.as_deref(), Some("msg_assistant"));
+    assert_eq!(event.request_id.as_deref(), Some("msg_assistant"));
+    assert_eq!(event.model.as_deref(), Some("anthropic/claude-sonnet-4.5"));
+    assert_eq!(event.cwd.as_deref(), Some(Path::new("/repo")));
+    assert_eq!(event.input_tokens, 100);
+    assert_eq!(event.cached_input_tokens, 40);
+    assert_eq!(event.cache_creation_input_tokens, 5);
+    assert_eq!(event.output_tokens, 25);
+    assert_eq!(event.reasoning_output_tokens, 7);
+    assert_eq!(event.total_tokens, 177);
+    assert_eq!(event.spent_tokens, 137);
+}
+
+#[test]
+fn reader_scans_codex_claude_pi_and_opencode_roots_under_home() {
     let home = tempdir().unwrap();
     let codex = home.path().join(".codex").join("archived_sessions");
     fs::create_dir_all(&codex).unwrap();
@@ -165,17 +195,41 @@ fn reader_scans_codex_claude_and_pi_roots_under_home() {
 "#,
     )
     .unwrap();
+    let opencode = home.path().join(".local").join("share").join("opencode");
+    fs::create_dir_all(&opencode).unwrap();
+    write_opencode_fixture(&opencode.join("opencode.db")).unwrap();
 
     let scan = Reader::new(home.path()).scan_since(None).unwrap();
 
-    assert_eq!(scan.sources.len(), 3);
-    assert_eq!(scan.events.len(), 3);
+    assert_eq!(scan.sources.len(), 4);
+    assert_eq!(scan.events.len(), 5);
     assert_eq!(scan.sources[0].provider, "codex");
     assert_eq!(scan.sources[0].events, 1);
     assert_eq!(scan.sources[1].provider, "claude");
     assert_eq!(scan.sources[1].events, 1);
     assert_eq!(scan.sources[2].provider, "pi");
     assert_eq!(scan.sources[2].events, 1);
+    assert_eq!(scan.sources[3].provider, "opencode");
+    assert_eq!(scan.sources[3].events, 2);
+}
+
+#[test]
+fn reader_scans_opencode_database_even_when_file_mtime_precedes_lookback() {
+    let home = tempdir().unwrap();
+    let opencode = home.path().join(".local").join("share").join("opencode");
+    fs::create_dir_all(&opencode).unwrap();
+    let since = Utc::now() + chrono::Duration::seconds(1);
+    let user_at = since.timestamp_millis() + 1_000;
+    let assistant_at = since.timestamp_millis() + 2_000;
+    write_opencode_fixture_at(&opencode.join("opencode.db"), user_at, assistant_at).unwrap();
+
+    let scan = Reader::new(home.path()).scan_since(Some(since)).unwrap();
+
+    assert_eq!(scan.sources[3].provider, "opencode");
+    assert_eq!(scan.sources[3].files, 1);
+    assert_eq!(scan.sources[3].events, 2);
+    assert_eq!(scan.events.len(), 2);
+    assert!(scan.events.iter().all(|event| event.provider == "opencode"));
 }
 
 #[test]
@@ -469,6 +523,8 @@ fn reader_scan_reports_provider_errors_without_losing_other_provider() {
     assert_eq!(scan.sources[1].events, 1);
     assert_eq!(scan.sources[2].provider, "pi");
     assert_eq!(scan.sources[2].events, 0);
+    assert_eq!(scan.sources[3].provider, "opencode");
+    assert_eq!(scan.sources[3].events, 0);
     assert_eq!(scan.events.len(), 1);
 }
 
@@ -761,6 +817,58 @@ fn claude_human_text_is_a_boundary_but_tool_results_are_not() {
     assert_eq!(boundaries, 1);
     // Turn spend excludes cache_read: (10+20+30) + (5+0+40) = 105.
     assert_eq!(spent_after_last_boundary(&events), 105);
+}
+
+fn write_opencode_fixture(path: &Path) -> rusqlite::Result<()> {
+    write_opencode_fixture_at(path, 1780000001000, 1780000002000)
+}
+
+fn write_opencode_fixture_at(path: &Path, user_at: i64, assistant_at: i64) -> rusqlite::Result<()> {
+    let connection = rusqlite::Connection::open(path)?;
+    connection.execute_batch(
+        r#"
+        CREATE TABLE session (
+            id text PRIMARY KEY,
+            project_id text NOT NULL,
+            parent_id text,
+            slug text NOT NULL,
+            directory text NOT NULL,
+            title text NOT NULL,
+            version text NOT NULL,
+            time_created integer NOT NULL,
+            time_updated integer NOT NULL
+        );
+        CREATE TABLE message (
+            id text PRIMARY KEY,
+            session_id text NOT NULL,
+            time_created integer NOT NULL,
+            time_updated integer NOT NULL,
+            data text NOT NULL
+        );
+        "#,
+    )?;
+    connection.execute(
+        "INSERT INTO session (id, project_id, slug, directory, title, version, time_created, time_updated)
+         VALUES ('ses_opencode', 'proj', 'slug', '/repo', 'Private title ignored', '0.12.0', ?1, ?2)",
+        [user_at - 1_000, assistant_at],
+    )?;
+    connection.execute(
+        "INSERT INTO message (id, session_id, time_created, time_updated, data)
+         VALUES ('msg_user', 'ses_opencode', ?1, ?1, json(?2))",
+        rusqlite::params![
+            user_at,
+            r#"{"role":"user","text":"private prompt that must not be surfaced"}"#
+        ],
+    )?;
+    connection.execute(
+        "INSERT INTO message (id, session_id, time_created, time_updated, data)
+         VALUES ('msg_assistant', 'ses_opencode', ?1, ?1, json(?2))",
+        rusqlite::params![
+            assistant_at,
+            r#"{"role":"assistant","providerID":"anthropic","modelID":"anthropic/claude-sonnet-4.5","text":"private response that must not be surfaced","tokens":{"input":100,"output":25,"reasoning":7,"cache":{"read":40,"write":5},"total":165},"cost":0.0025}"#
+        ],
+    )?;
+    Ok(())
 }
 
 fn codex_fixture(session_id: &str, cwd: &str, at: &str, total: i64, cumulative: i64) -> String {

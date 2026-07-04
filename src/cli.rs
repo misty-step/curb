@@ -13,6 +13,7 @@ use curb_core::platform::SystemPlatform;
 use curb_core::platform::{NotificationCapability, PlatformError};
 use curb_core::runtime::Runtime;
 use curb_core::service::{AckRequest, SessionView};
+use curb_core::usage::SourceReport;
 
 pub fn init_config(path: PathBuf, force: bool, mode: &str) -> Result<()> {
     let mode = Mode::from_str(mode).map_err(anyhow::Error::msg)?;
@@ -188,6 +189,7 @@ pub fn status_command(config_path: PathBuf, home: PathBuf, json: bool) -> Result
         token_count(cfg.usage.warn_turn_tokens),
         token_count(cfg.usage.kill_turn_tokens)
     );
+    println!("  sources: {}", source_line(&snapshot.overview.sources));
     println!("  ledger: {}", compact_home(&cfg.ledger.path));
     let attention = attention_sessions(&snapshot.sessions);
     if !attention.is_empty() {
@@ -571,6 +573,20 @@ fn compact_home(path: &Path) -> String {
         }
     }
     rendered
+}
+
+fn source_line(sources: &[SourceReport]) -> String {
+    if sources.is_empty() {
+        return "none".to_string();
+    }
+    sources
+        .iter()
+        .map(|source| match &source.error {
+            Some(_) => format!("{} unavailable", source.provider),
+            None => format!("{} {} events", source.provider, source.events),
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 fn attention_sessions(sessions: &[SessionView]) -> Vec<&SessionView> {

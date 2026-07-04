@@ -5,12 +5,14 @@ use chrono::{DateTime, Utc};
 use super::cache::ReaderState;
 use super::{
     Event, SourceReport, UsageError, claude, codex, dedupe, event_is_since, jsonl_files_one_level,
-    jsonl_files_recursive, modified_since, pi, sort_events,
+    jsonl_files_recursive, modified_since, opencode, pi, reject_symlink, sort_events,
 };
 
 /// How a provider's log files are laid out under a root directory.
 #[derive(Clone, Copy)]
 pub(super) enum Layout {
+    /// A single metadata database or file at an exact path.
+    File,
     /// `*.jsonl` directly in the root (e.g. Codex archived sessions).
     OneLevel,
     /// `*.jsonl` anywhere beneath the root (e.g. Codex live sessions, Claude
@@ -105,7 +107,12 @@ pub(super) fn scan_all(
 }
 
 fn providers() -> Vec<Provider> {
-    vec![codex::provider(), claude::provider(), pi::provider()]
+    vec![
+        codex::provider(),
+        claude::provider(),
+        pi::provider(),
+        opencode::provider(),
+    ]
 }
 
 /// Discover, prune, and read every file across a provider's roots into one
@@ -121,11 +128,10 @@ fn scan_provider(
     let mut file_count = 0;
     let mut file_errors: Vec<String> = Vec::new();
     for root in (provider.roots)(home) {
-        let mut paths = match root.layout {
-            Layout::OneLevel => jsonl_files_one_level(&root.path)?,
-            Layout::Recursive => jsonl_files_recursive(&root.path)?,
-        };
-        paths.retain(|path| modified_since(path, since).unwrap_or(true));
+        let mut paths = discovered_paths(&root)?;
+        if !matches!(root.layout, Layout::File) {
+            paths.retain(|path| modified_since(path, since).unwrap_or(true));
+        }
         state.prune_missing(state_dir, &root.path, &paths)?;
         file_count += paths.len();
         for path in &paths {
@@ -161,4 +167,18 @@ fn scan_provider(
         },
     };
     Ok((events, report))
+}
+
+fn discovered_paths(root: &ProviderRoot) -> Result<Vec<PathBuf>, UsageError> {
+    match root.layout {
+        Layout::File => {
+            if !root.path.exists() {
+                return Ok(Vec::new());
+            }
+            reject_symlink(&root.path)?;
+            Ok(vec![root.path.clone()])
+        }
+        Layout::OneLevel => jsonl_files_one_level(&root.path),
+        Layout::Recursive => jsonl_files_recursive(&root.path),
+    }
 }

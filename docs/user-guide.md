@@ -52,8 +52,9 @@ curb runs
 ```
 
 `curb usage` is the safest first command after installation. It scans recent
-local Codex and Claude metadata logs and prints a compact table of sessions,
-models, calls, and token totals. Curb does not print prompt or response content.
+local Codex, Claude Code, Pi, and OpenCode metadata logs and prints a compact
+table of sessions, models, calls, and token totals. Curb does not print prompt
+or response content.
 The top of the report tells you whether current usage is `OK`, `ACTIVE`,
 `WATCH`, or `ACTION`; historical expensive sessions appear as `idle-high` so
 they are visible without looking like live runaway spend.
@@ -178,13 +179,13 @@ separate duration-based kill loop when usage monitoring is disabled. With
 visibility only. Curb currently enforces the latest metadata-reported turn size
 and displays rolling-window activity for context.
 
-Curb can track process agents such as `codex`, `claude`, `claude-code`, and
-Anti-Gravity's `agy` CLI, but process visibility is not the same as usage
-metering. Usage policy currently comes from supported Codex, Claude, and Pi
-metadata adapters; Antigravity is process-visible only until a metadata-only
-usage adapter ships. Desktop applications such as Codex Desktop and Claude
-Desktop are watch-only when explicitly configured and are not killed by the
-standard presets. This keeps the kill switch focused on runaway worker
+Curb can track process agents such as `codex`, `claude`, `claude-code`,
+`opencode`, and Anti-Gravity's `agy` CLI, but process visibility is not the same
+as usage metering. Usage policy currently comes from supported Codex, Claude,
+Pi, and OpenCode metadata adapters; Antigravity is process-visible only until a
+metadata-only usage adapter ships. Desktop applications such as Codex Desktop
+and Claude Desktop are watch-only when explicitly configured and are not killed
+by the standard presets. This keeps the kill switch focused on runaway worker
 processes instead of closing an entire desktop app.
 
 ## Start With The Repo Example

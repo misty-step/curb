@@ -28,12 +28,17 @@ Curb reads token usage for the agents that expose per-turn metadata locally:
 - **Codex** — `~/.codex/sessions` (live) and `~/.codex/archived_sessions`.
 - **Claude Code** — `~/.claude/projects`.
 - **Pi** — `~/.pi/agent/sessions`.
+- **OpenCode** — `~/.local/share/opencode/opencode.db`, reading message-level
+  role, timing, provider/model, token, and project-directory metadata from
+  SQLite without surfacing prompt, response, tool, or file content.
 
 Provider expansion starts from source evidence, not brand names. OpenCode,
 Antigravity CLI, and GrokBuild are researched in
-[docs/provider-adapter-research.md](docs/provider-adapter-research.md), but they
-are not usage-metered until a provider-specific metadata parser ships. An agent
-with no local token ledger cannot be metered until such a source exists.
+[docs/provider-adapter-research.md](docs/provider-adapter-research.md).
+Antigravity CLI remains process-visible only: the local stores found so far are
+settings/index JSON, content-bearing transcripts, and protobuf/blob
+conversation databases rather than a metadata-only token ledger. An agent with
+no local token ledger cannot be metered until such a source exists.
 
 Turn spend counts fresh work only: uncached input + cache-creation + output +
 reasoning. Cached/re-read context is excluded for both providers, so a turn's
@@ -158,8 +163,9 @@ compatible service is already running on the configured loopback address, it
 opens that dashboard instead of asking you to manage ports or paste tokens.
 `curb serve` serves the localhost API and dashboard on loopback for advanced
 clients and service-style launches.
-`curb usage` reads local Codex and Claude metadata logs and summarizes sessions,
-models, and token usage without printing or storing prompt or response content.
+`curb usage` reads local Codex, Claude Code, Pi, and OpenCode metadata logs and
+summarizes sessions, models, and token usage without printing or storing prompt
+or response content.
 `curb tail` streams new local usage events as agents report token metadata. Use
 `curb tail --since 1h --interval 2s` for an operator view, or
 `curb tail --once` in scripts and demos.
@@ -175,18 +181,19 @@ design system and follows the OS light/dark theme.
 
 `curb watch` runs the policy loop. Each scan rebuilds per-session turn spend
 from the provider logs (Codex `user_message` events, Claude typed-input rows,
-and Pi user message entries mark turn boundaries), excludes cached/read context
-from spend, and compares the current turn against your warn and kill lines. In
-enforce mode it stops only a correlated live worker, after grace, and only after
-revalidating process identity (PID, start time, owner, executable). It never
-stops a watch-only desktop app root.
+Pi user message entries, and OpenCode user-role message rows mark turn
+boundaries), excludes cached/read context from spend, and compares the current
+turn against your warn and kill lines. In enforce mode it stops only a
+correlated live worker, after grace, and only after revalidating process identity
+(PID, start time, owner, executable). It never stops a watch-only desktop app
+root.
 
 The generated default config watches agent worker processes such as Codex
-Desktop workers, Codex CLI, Claude Code, and Anti-Gravity's `agy` CLI. Process
-visibility is separate from usage metering: the Antigravity matcher can show a
-live `agy` process, but Curb does not read Antigravity token usage yet. Desktop
-applications such as Codex Desktop and Claude Desktop are not enforcement
-targets; Curb will not terminate the app root.
+Desktop workers, Codex CLI, Claude Code, OpenCode CLI, and Anti-Gravity's `agy`
+CLI. Process visibility is separate from usage metering: the Antigravity matcher
+can show a live `agy` process, but Curb does not read Antigravity token usage
+yet. Desktop applications such as Codex Desktop and Claude Desktop are not
+enforcement targets; Curb will not terminate the app root.
 
 Curb creates a durable local `machine_id` in the configured state directory and
 adds it to service-owned ledger events. The ledger is local-only in the launch

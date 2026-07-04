@@ -98,6 +98,16 @@ agents:
       command_regex:
         - "(^|/|\\\\)agy(\\.cmd|\\.exe)?(\\s|$)"
 
+  - id: opencode-cli
+    label: OpenCode CLI
+    family: opencode
+    kind: process
+    match:
+      process_names:
+        - opencode
+      command_regex:
+        - "(^|/|\\\\)opencode(\\.cmd|\\.exe)?(\\s|$)"
+
   - id: synthetic-sleep
     label: Synthetic Sleep
     family: synthetic
