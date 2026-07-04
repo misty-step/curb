@@ -12,7 +12,7 @@ fn loads_example_config_with_defaults() {
     assert_eq!(cfg.mode, Mode::Visibility);
     assert_eq!(cfg.usage.warn_turn_tokens, 1_000_000);
     assert_eq!(cfg.usage.kill_turn_tokens, 3_000_000);
-    assert_eq!(cfg.agents.len(), 6);
+    assert_eq!(cfg.agents.len(), 7);
     assert!(!cfg.ledger.include_prompt_content);
 }
 
@@ -46,7 +46,7 @@ fn local_default_builds_private_process_agent_config() {
     assert_eq!(cfg.version, 1);
     assert_eq!(cfg.profile, "local-default");
     assert_eq!(cfg.mode, Mode::Alert);
-    assert_eq!(cfg.agents.len(), 4);
+    assert_eq!(cfg.agents.len(), 5);
     assert!(cfg.agents.iter().all(Agent::termination_allowed));
     assert_eq!(
         cfg.ledger.path,

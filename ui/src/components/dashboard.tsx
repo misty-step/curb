@@ -56,6 +56,7 @@ export function providerLabel(provider: string): string {
   if (provider === "codex") return "Codex";
   if (provider === "claude") return "Claude Code";
   if (provider === "pi") return "Pi";
+  if (provider === "opencode") return "OpenCode";
   if (provider === "antigravity") return "Antigravity";
   return provider;
 }
@@ -258,10 +259,10 @@ function EmptyState({ config }: { config: ConfigView }): ReactNode {
         <ShieldCheck className="ae-icon ae-ok" /> <span className="ae-item">Nothing spending right now</span>
       </p>
       <p className="ae-dim">
-        Watching Codex and Claude Code. Curb warns over {commas(config.warn_turn_tokens)} tokens a
-        turn{enforce ? ` and stops a runaway over ${commas(config.kill_turn_tokens)}` : ""}.
+        Watching Codex, Claude Code, Pi, and OpenCode. Curb warns over{" "}
+        {commas(config.warn_turn_tokens)} tokens a turn
+        {enforce ? ` and stops a runaway over ${commas(config.kill_turn_tokens)}` : ""}.
       </p>
     </div>
   );
 }
-

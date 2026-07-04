@@ -14,6 +14,7 @@ mod codex;
 mod discovery;
 mod events;
 mod lines;
+mod opencode;
 mod pi;
 mod provider;
 
@@ -37,6 +38,11 @@ pub enum UsageError {
     Json {
         path: PathBuf,
         source: serde_json::Error,
+    },
+    #[error("usage sqlite {path}: {source}")]
+    Sqlite {
+        path: PathBuf,
+        source: rusqlite::Error,
     },
     #[error("usage state {path}: {source}")]
     State {
@@ -183,6 +189,13 @@ pub fn pi_sessions_since(
     since: Option<DateTime<Utc>>,
 ) -> Result<(Vec<Event>, SourceReport), UsageError> {
     pi::sessions_since(root.as_ref(), since)
+}
+
+pub fn opencode_database_since(
+    path: impl AsRef<Path>,
+    since: Option<DateTime<Utc>>,
+) -> Result<(Vec<Event>, SourceReport), UsageError> {
+    opencode::database_since(path.as_ref(), since)
 }
 
 fn read_cached(

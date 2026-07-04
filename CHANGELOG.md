@@ -13,6 +13,8 @@ for orchestrator embedders.
 - `curb_core::governor::certification` fixtures for embedder tests that verify
   `PolicySession`, `StopToken`, and `Enforcer` wiring across the governor grace
   lifecycle.
+- OpenCode usage metering from `~/.local/share/opencode/opencode.db` via
+  metadata-only SQLite JSON scalar reads.
 
 ### Policy Surface
 

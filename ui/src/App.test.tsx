@@ -84,7 +84,7 @@ describe("Curb dashboard", () => {
 
     const page = document.body.textContent ?? "";
     expect(page).toContain("Nothing spending right now");
-    expect(page).toContain("Watching Codex and Claude Code");
+    expect(page).toContain("Watching Codex, Claude Code, Pi, and OpenCode");
     expect(page).toContain("1,000,000"); // the warn limit, armed
   });
 

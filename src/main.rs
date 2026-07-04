@@ -411,7 +411,7 @@ fn print_advanced_help() {
     println!("  dashboard         show live agents plus recent usage");
     println!("  app               serve and open the local dashboard");
     println!("  serve|daemon|api  serve token-gated local API; use --headless for API-only mode");
-    println!("  usage             summarize local Codex and Claude usage logs");
+    println!("  usage             summarize local provider usage metadata");
     println!("  tail              stream new usage events");
     println!("  run|start|watch   run the usage policy loop");
     println!("  scan              print current process matches once");
