@@ -1,7 +1,20 @@
 # Vendored: @misty-step/aesthetic law gate
 
 `index.ts` and `invariants.ts` are byte-identical copies of
-`misty-step/aesthetic`'s `law/` directory at tag **v2.16.0**.
+`misty-step/aesthetic`'s `law/` directory at tag **v2.17.1**.
+
+## v2.17.1 refresh (2026-07-04)
+
+Upstream PR [misty-step/aesthetic#17](https://github.com/misty-step/aesthetic/pull/17)
+fixed a latent bug in `index.ts` that this vendored copy had inherited from
+v2.16.0: `assertLaw`'s failure branch called `expect.fail(...)`, importing
+`expect` from `@playwright/test` — but Playwright's `expect` has no `.fail()`
+method (that's a Jest/Vitest API). Every real law violation threw a raw
+`TypeError: expect.fail is not a function` instead of the intended named-offender
+`Error` message (`✗ law violation: <invariant>\n  offenders:\n    ...`). The fix
+drops the `expect` import (now `import type { Page } from '@playwright/test'`)
+and replaces `expect.fail(...)` with `throw new Error(...)`. `invariants.ts` did
+not change between v2.16.0 and v2.17.1 — only `index.ts` changed.
 
 ## Why vendored instead of a package dependency
 
@@ -36,8 +49,14 @@ confirm. Update the version note here and in the CI job description.
 
 ## Reported upstream
 
-This gap is a candidate fix for `@misty-step/aesthetic` backlog 015 (ship a
+This gap was a candidate fix for `@misty-step/aesthetic` backlog 015 (ship a
 form of the law gate that actually works when installed into an ESM
 consumer's `node_modules` — e.g. pre-compiled `.js` output alongside the
 `.ts` source, or documentation steering consumers to vendor instead of
-install).
+install). Upstream shipped a compiled ESM build in
+[misty-step/aesthetic#17](https://github.com/misty-step/aesthetic/pull/17)
+(v2.17.1), which may resolve the underlying `node_modules` restriction this
+vendoring works around — worth a follow-up spike to check whether curb can
+drop the vendored copy entirely in favor of a package import. Not attempted
+in this PR; scoped strictly to refreshing the vendored files to the current
+upstream fix.
