@@ -16,3 +16,4 @@ cargo test --workspace
 (cd ui && npm run lint)
 (cd ui && npm test -- --run)
 (cd ui && npm run smoke)
+(cd ui && npm run law)

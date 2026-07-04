@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "smoke": "node scripts/smoke-dashboard.mjs",
+    "law": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test -- --run && npm run build",
     "build": "tsc && vite build",
     "test": "vitest run",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.60.0",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
