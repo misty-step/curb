@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 description = "Environment-agnostic governor core for Curb: config, observation, policy, and enforcement"
+repository = "https://github.com/misty-step/curb"
 
 [lib]
 name = "curb_core"

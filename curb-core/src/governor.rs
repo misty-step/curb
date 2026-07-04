@@ -13,6 +13,8 @@ use chrono::{DateTime, Utc};
 use crate::config::Config;
 use crate::usagewatch::{Enforcer, PolicyScanReport, PolicySession, UsageWatch, UsageWatchError};
 
+pub mod certification;
+
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct GovernorReport {
     pub observed_sessions: usize,

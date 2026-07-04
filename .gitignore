@@ -16,6 +16,7 @@
 node_modules/
 dist/
 target/
+examples/*/Cargo.lock
 src-tauri/gen/
 !web/dist/
 !web/dist/**
