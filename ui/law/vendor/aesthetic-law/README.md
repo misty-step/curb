@@ -1,7 +1,13 @@
 # Vendored: @misty-step/aesthetic law gate
 
 `index.ts` and `invariants.ts` are byte-identical copies of
-`misty-step/aesthetic`'s `law/` directory at tag **v2.17.1**.
+`misty-step/aesthetic`'s `law/` directory at tag **v0.25.0**.
+
+## v0.25.0 refresh (2026-07-13)
+
+The law sources remain byte-identical to v2.17.1; this refresh advances the
+consumer pin across Aesthetic's documented version reset and keeps the gate
+paired with Curb's v0.25.0 stylesheet.
 
 ## v2.17.1 refresh (2026-07-04)
 
